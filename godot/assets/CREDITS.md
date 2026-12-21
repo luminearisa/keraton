@@ -1,0 +1,1 @@
+Original artwork: title illustration and four distant landscapes generated for Jejak Sang Pengawal. Character atlas and material maps generated with art.py. No third-party game art. Web shell uses Cinzel and Lora (OFL), Lucide icons (ISC).
