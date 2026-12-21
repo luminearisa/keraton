@@ -63,7 +63,7 @@ export function paint(canvas: HTMLCanvasElement, w: World) {
     (height / 2 - w.cy * s) * dpr,
   );
   c.fillStyle = "#192218";
-  c.fillRect(0, 0, 6400, 3000);
+  c.fillRect(0, 0, 8000, 4000);
   tiles.forEach((row, j) =>
     row.forEach((t, i) => {
       const x = i * W,
@@ -130,11 +130,11 @@ export function paint(canvas: HTMLCanvasElement, w: World) {
     }
     c.restore();
   }
-  for (let i = 1; i < 4; i++)
-    for (let j = 0; j < 3; j++) border(i * W, j * H + 500, true);
-  for (let i = 0; i < 4; i++)
-    for (let j = 1; j < 3; j++)
-      border(i * W + 800, j * H, false, i !== 2 && (i !== 3 || j === 2));
+  for (let i = 1; i < 5; i++)
+    for (let j = 0; j < 4; j++) border(i * W, j * H + 500, true);
+  for (let i = 0; i < 5; i++)
+    for (let j = 1; j < 4; j++)
+      border(i * W + 800, j * H, false, j === 3 || (i !== 2 && (i !== 3 || j === 2)));
   if (w.route.length && !w.talk) {
     c.fillStyle = "#fff4b5bb";
     w.route.forEach((p, i) => {

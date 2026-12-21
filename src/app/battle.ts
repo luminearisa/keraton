@@ -96,7 +96,7 @@ export class Battle {
       (v, i) => new Unit(v, lv, i),
     )
     this.foes = Array.from(
-      { length: [0, 1, 2, 3, 2, 1][type] },
+      { length: [0, 1, 1, 1, 1, 1][type] },
       (_, i) => new Unit(type === 5 ? 5 : 4, lv, i, true, type),
     )
     this.actor = this.order[0]
@@ -282,12 +282,7 @@ export class Battle {
         this.phase = true
         boss.shield = 4
         boss.stun = 0
-        this.note = 'Wirakrama memanggil bala bantuan!'
-        for (let i = 1; i <= 2; i++) {
-          let u = new Unit(4, 1, i, true, 5)
-          u.ready = boss.ready + i
-          this.foes.push(u)
-        }
+        this.note = 'Wirakrama menguatkan perisainya!'
       }
       while (true) {
         if (!this.team.some((v) => v.hp)) {

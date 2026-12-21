@@ -3,11 +3,13 @@ import { areas, names, story } from "./story";
 export const W = 1600,
   H = 1000;
 export const tiles = [
-  ["forest", "hall", "forest", "forest"],
-  ["port", "palace", "river", "fort"],
-  ["forest", "village", "forest", "village"],
+  ["forest", "hall", "forest", "forest", "candi"],
+  ["port", "palace", "river", "fort", "pasar"],
+  ["forest", "village", "forest", "village", "sawah"],
+  ["sawah", "pasar", "candi", "sawah", "forest"],
 ];
 export const labels: Record<string, string> = {
+  pasar: "Pasar Wetan", sawah: "Sawah Hijau", candi: "Taman Candi",
   palace: areas[0],
   port: areas[1],
   river: areas[2],
@@ -25,11 +27,11 @@ export type Person = Point & {
 };
 const goals: Record<number, [number, number, number, string]> = {
   0: [2590, 1490, 3, "Temui Ki Santang"],
-  1: [4700, 1500, 4, "Susuri jalan timur ke Plered"],
+  1: [5020, 1500, 6, "Susuri jalan timur ke Plered"],
   2: [5820, 1500, 4, "Hadang prajurit di gerbang"],
-  5: [1030, 1520, 6, "Cari utusan di Muara Jati"],
+  5: [1030, 1520, 6, "Ke barat menuju Muara Jati"],
   6: [690, 1430, 7, "Temui Ki Wira di dermaga"],
-  8: [1330, 1500, 1, "Temui Nyi Laras di timur"],
+  8: [2350, 3500, 1, "Temui Nyi Laras di pasar selatan"],
   11: [3910, 1500, 2, "Cari pengintai di jembatan"],
   14: [5410, 1520, 4, "Dekati penjaga pesanggrahan"],
   20: [2400, 420, 10, "Hadiri penobatan di balai"],
@@ -42,7 +44,7 @@ export function terrain(x: number, y: number) {
   return tiles[Math.floor(y / H)]?.[Math.floor(x / W)];
 }
 export function allowed(x: number, y: number) {
-  if (x < 65 || x > 6335 || y < 110 || y > 2920) return false;
+  if (x < 65 || x > 7935 || y < 110 || y > 3920) return false;
   const t = terrain(x, y),
     a = Math.abs((x % W) - 800),
     b = y % H;
@@ -68,8 +70,8 @@ export function allowed(x: number, y: number) {
     default:
       return (
         (a < 95 &&
-          !(y < 1000 && x >= 3200 && b > 590) &&
-          !(y > 2000 && x >= 3200 && x < 4800 && b < 420)) ||
+          !(y < 1000 && x >= 3200 && x < 6400 && b > 590) &&
+          !(y >= 2000 && y < 3000 && x >= 3200 && x < 4800 && b < 420)) ||
         (b > 435 && b < 583) ||
         (a < 320 && b > 328 && b < 704)
       );
@@ -77,7 +79,7 @@ export function allowed(x: number, y: number) {
 }
 // Route through the connected walkable surface, not through scenery.
 function findPath(start: Point, end: Point) {
-  const stride = 320,
+  const stride = 400,
     key = (p: Point) => Math.round(p.y / 20) * stride + Math.round(p.x / 20),
     xy = (k: number) => ({
       x: (k % stride) * 20,
@@ -120,7 +122,7 @@ function findPath(start: Point, end: Point) {
   for (let n = best; n !== root; n = prev.get(n)!) route.push(xy(n));
   return route;
 }
-const slot = "keraton-open-v2";
+export const slot = "keraton-open-v2";
 let audio: AudioContext | undefined;
 export class World {
   x = 2380;
@@ -139,6 +141,7 @@ export class World {
   stick = { x: 0, y: 0 };
   route: Point[] = [];
   pending?: Person;
+  crossing = 0;
   stage = 0;
   coins = 0;
   level = 1;
@@ -153,7 +156,8 @@ export class World {
   message = "";
   until = 0;
   dirty = 0;
-  constructor() {
+  constructor(load = true) {
+    if(!load) return;
     try {
       const data = JSON.parse(localStorage.getItem(slot) || "null");
       if (data) {
@@ -163,14 +167,12 @@ export class World {
       }
     } catch {}
   }
-  save() {
+  snapshot() {
     const { x, y, stage, coins, level, bag, found, peace, muted } = this;
-    try {
-      localStorage.setItem(
-        slot,
-        JSON.stringify({ x, y, stage, coins, level, bag, found, peace, muted }),
-      );
-    } catch {}
+    return { x, y, stage, coins, level, bag, found, peace, muted };
+  }
+  save(){
+    try { localStorage.setItem(slot,JSON.stringify(this.snapshot())); return true } catch {return false}
   }
   sound = (s = "tap") => {
     if (this.muted || !window.AudioContext) return;
@@ -205,18 +207,6 @@ export class World {
         text: "Gerbang utara menuju balai. Kalau ingin ke dermaga, ikuti jalan ke barat.",
       },
       {
-        x: 2285,
-        y: 1335,
-        id: 4,
-        text: "Balai Penobatan ada di balik gerbang ini.",
-      },
-      {
-        x: 2515,
-        y: 1335,
-        id: 4,
-        text: "Jalan ke timur melewati jembatan. Berhati-hatilah di sana.",
-      },
-      {
         x: 2230,
         y: 2510,
         id: 7,
@@ -228,12 +218,8 @@ export class World {
         id: 6,
         text: "Angin dari laut membawa kabar dari Banten.",
       },
-      {
-        x: 5600,
-        y: 1640,
-        id: 4,
-        text: "Malam tak pernah benar-benar sunyi di Plered.",
-      },
+      {x:7130,y:1510,id:7,text:"Di utara ada taman candi. Coba cari peti di dekat jalan setapak."},
+      {x:720,y:3500,id:6,text:"Ikuti jalan ke timur untuk sampai di pasar. Nyi Laras sering lewat sana."},
     ];
     [
       [640, 500],
@@ -241,7 +227,7 @@ export class World {
       [760, 2570],
       [5470, 470],
       [2600, 2390],
-      [4130, 565],
+      [4130, 565], [7330, 490], [7050, 2590], [4110, 3450], [5490, 3500], [7260, 3510],
     ].forEach(([x, y], chest) => {
       if (!this.found.includes(chest)) list.push({ x, y, id: -2, chest });
     });
@@ -298,6 +284,7 @@ export class World {
     this.until = this.time + 2.4;
   }
   stop() {
+    this.crossing=0;
     this.keys.clear();
     this.route = [];
     this.pending = undefined;
@@ -309,7 +296,32 @@ export class World {
     this.panel = this.panel === p ? "" : p;
     this.sound();
   }
+  get exits(){
+    const col=Math.floor(this.x/W),row=Math.floor(this.y/H);
+    return [[-1,0],[1,0],[0,-1],[0,1]].map(([dx,dy])=>{
+      const x=col+dx,y=row+dy;
+      if(dy && ((col===2 && y>=0 && Math.max(row,y)<=2)||(col===3 && Math.max(row,y)===1)))return null;
+      if(tiles[y]?.[x])return {area:tiles[y][x],center:{x:x*W+800,y:y*H+500}};
+      // The throne room has no northern road.
+      if(dy && col===1)return null;
+      const center={x:((x+5)%5)*W+800,y:((y+4)%4)*H+500};
+      const gate={x:dx<0?80:dx>0?7920:center.x,y:dy<0?120:dy>0?3900:center.y};
+      const arrival={x:dx<0?7790:dx>0?210:center.x,y:dy<0?3780:dy>0?220:center.y};
+      return {area:terrain(center.x,center.y),center,gate,arrival};
+    });
+  }
+  travel(i:number){
+    const exit=this.exits[i];if(!exit)return;
+    this.walk(exit.gate??exit.center);
+    if(exit.gate)this.crossing=i+1;
+  }
+  cross(i:number){
+    const exit=this.exits[i];if(!exit?.arrival)return;
+    this.stop();this.x=this.cx=exit.arrival.x;this.y=this.cy=exit.arrival.y;
+    this.notify(labels[exit.area]);this.sound('move');this.save();
+  }
   walk(p: Point, npc?: Person) {
+    this.crossing=0;
     if (this.battle || this.talk) return;
     this.panel = "";
     this.route = findPath(this, p);
@@ -429,6 +441,11 @@ export class World {
     if (this.talk) {
       dx = dy = 0;
     } else if (dx || dy) {
+      this.crossing=0;
+      if (dx<0 && this.x<90) return this.cross(0);
+      if (dx>0 && this.x>7910) return this.cross(1);
+      if (dy<0 && this.y<136) return this.cross(2);
+      if (dy>0 && this.y>3890 && Math.floor(this.x/W)!==1) return this.cross(3);
       this.route = [];
       this.pending = undefined;
     } else if (this.route.length) {
@@ -448,6 +465,10 @@ export class World {
       if (allowed(this.x + dx, this.y)) this.x += dx;
       if (allowed(this.x, this.y + dy)) this.y += dy;
     }
+    if (Math.floor(ox/W)!==Math.floor(this.x/W)||Math.floor(oy/H)!==Math.floor(this.y/H)) {
+      this.notify(labels[terrain(this.x,this.y)]);
+      this.save();
+    }
     const moved = Math.hypot(this.x - ox, this.y - oy);
     this.walking = moved > 0.01;
     if (this.walking) {
@@ -462,7 +483,8 @@ export class World {
       if (dist(this, this.pending) < 160) this.interact(this.pending);
       else this.pending = undefined;
     }
-    if (this.dirty && !this.walking && !this.talk) {
+    if(this.crossing&&!this.route.length)return this.cross(this.crossing-1);
+    if (this.dirty && !this.walking && !this.talk && !this.battle) {
       this.save();
       this.dirty = 0;
     }
@@ -476,7 +498,7 @@ export class World {
       (clamp(
         a.x,
         this.width / 2 / this.scale,
-        6400 - this.width / 2 / this.scale,
+        8000 - this.width / 2 / this.scale,
       ) -
         this.cx) *
       ease;
@@ -485,7 +507,7 @@ export class World {
         a.y -
           (this.talk ? Math.min(165, (this.height / this.scale) * 0.24) : 100),
         this.height / 2 / this.scale,
-        3000 - this.height / 2 / this.scale,
+        4000 - this.height / 2 / this.scale,
       ) -
         this.cy) *
       ease;

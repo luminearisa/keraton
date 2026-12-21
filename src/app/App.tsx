@@ -16,7 +16,7 @@ import {
   LocateFixed,
   Footprints,
   Hand,
-  RotateCcw,
+  Save, House, ChevronLeft, ChevronRight, ChevronUp,
 } from "lucide-react";
 import { World, tiles, terrain, labels, clamp } from "./world";
 import { paint } from "./render";
@@ -190,7 +190,12 @@ function Fight({ w }: { w: World }) {
     </div>
   );
 }
-function Panel({ w }: { w: World }) {
+function Panel({ w, home }: { w: World; home:()=>void }) {
+  const [saving,setSaving]=useState(false),[notice,setNotice]=useState('');
+  async function save(){
+    setSaving(true); const local=w.save();
+    try{ const r=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(w.snapshot())});if(!r.ok) throw Error();setNotice('Permainan berhasil disimpan.')}catch{setNotice(local?'Hanya tersimpan otomatis di perangkat. Coba simpan manual lagi.':'Gagal menyimpan. Coba lagi.')}finally{setSaving(false)}
+  }
   const p = w.panel,
     t = w.target;
   return (
@@ -212,8 +217,8 @@ function Panel({ w }: { w: World }) {
                   style={{ backgroundImage: `url(/${a}.jpg)` }}
                   onClick={() =>
                     w.walk({
-                      x: (i % 4) * 1600 + 800,
-                      y: Math.floor(i / 4) * 1000 + 500,
+                      x: (i % 5) * 1600 + 800,
+                      y: Math.floor(i / 5) * 1000 + 500,
                     })
                   }
                 >
@@ -222,12 +227,12 @@ function Panel({ w }: { w: World }) {
               ))}
               <Navigation
                 fill="white"
-                style={{ left: w.x / 64 + "%", top: w.y / 30 + "%" }}
+                style={{ left: w.x / 80 + "%", top: w.y / 40 + "%" }}
               />
               {t && (
                 <b
                   onClick={() => w.walk(t, t)}
-                  style={{ left: t.x / 64 + "%", top: t.y / 30 + "%" }}
+                  style={{ left: t.x / 80 + "%", top: t.y / 40 + "%" }}
                 >
                   !
                 </b>
@@ -253,6 +258,7 @@ function Panel({ w }: { w: World }) {
             <button
               onClick={() => {
                 w.muted = !w.muted;
+                try{localStorage.setItem('mute',w.muted?'1':'0')}catch{}
                 w.sound();
                 w.save();
               }}
@@ -271,9 +277,9 @@ function Panel({ w }: { w: World }) {
                 <Maximize /> Layar penuh
               </button>
             )}
-            <button onClick={() => w.menu("Mulai ulang")}>
-              <RotateCcw /> Mulai ulang
-            </button>
+            <button disabled={saving} onClick={save}><Save/> {saving?'Menyimpan…':'Simpan Permainan'}</button>
+            {notice&&<strong role="status">{notice}</strong>}
+            <button disabled={saving} onClick={()=>{w.save();home()}}><House/> Menu Utama</button>
             <p>Progres tersimpan otomatis di perangkat ini.</p>
           </>
         )}
@@ -319,27 +325,12 @@ function Panel({ w }: { w: World }) {
             <button onClick={() => w.menu("")}>Lanjut menjelajah</button>
           </>
         )}
-        {p === "Mulai ulang" && (
-          <>
-            <p>Hapus progres dan mulai lagi dari Pakungwati?</p>
-            <button
-              onClick={() => {
-                localStorage.removeItem("keraton-open-v2");
-                location.reload();
-              }}
-            >
-              Ya, mulai ulang
-            </button>
-            <button onClick={() => w.menu("Menu")}>Batal</button>
-          </>
-        )}
       </section>
     </div>
   );
 }
-export default function App() {
-  const [w] = useState(() => new World()),
-    [, refresh] = useState(0),
+export default function App({w,home}:{w:World;home:()=>void}) {
+  const [, refresh] = useState(0),
     ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let frame = 0,
@@ -414,6 +405,7 @@ export default function App() {
   const t = w.target,
     loc = terrain(w.x, w.y),
     near = w.nearby;
+  const exits=w.exits;
   return (
     <main>
       <canvas ref={ref} onPointerDown={click} />
@@ -443,12 +435,16 @@ export default function App() {
               );
             })}
           </nav>
-          <button className="mission" onClick={() => w.menu("Jurnal")}>
+          {[ChevronLeft,ChevronRight,ChevronUp,ChevronDown].map((Arrow,i)=>{
+            const exit=exits[i];if(!exit)return null;
+            return <button key={i} className={`way way${i}`} onClick={()=>w.travel(i)}><Arrow/>{labels[exit.area]}</button>
+          })}
+          <button className="mission" onClick={() => t?w.walk(t,t):w.menu("Jurnal")}>
             <span className="diamond">
-              <ScrollText />
+              {t?<Navigation fill="currentColor" style={{transform:`rotate(${Math.atan2(t.y-w.y,t.x-w.x)*180/Math.PI-90}deg)`}}/>:<ScrollText/>}
             </span>
             <div>
-              <strong>{t ? "Misi Utama" : "Epilog"}</strong>
+              <strong>{t ? "Misi · Ketuk untuk menuju" : "Epilog"}</strong>
               <div>{t ? w.goal : "Jelajahi Cirebon"}</div>
             </div>
           </button>
@@ -495,7 +491,7 @@ export default function App() {
         </>
       )}
       {w.panel ? (
-        <Panel w={w} />
+        <Panel w={w} home={home} />
       ) : w.battle ? (
         <Fight w={w} />
       ) : w.talk ? (

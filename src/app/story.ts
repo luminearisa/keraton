@@ -89,7 +89,7 @@ export const story: Scene[] = [
     lines: [
       [
         -1,
-        'Cirebon, 1662. Dahulu, Sunan Gunung Jati menyatukan negeri pesisir ini. Kini keturunannya, Panembahan Girilaya, memimpin dari Keraton Pakungwati.',
+        'Raja Mataram memanggil penguasa Cirebon dan ketiga putranya ke Plered. Ki Santang, pengawal istana, bersiap menyusul mereka.',
       ],
       [
         7,
@@ -97,7 +97,7 @@ export const story: Scene[] = [
       ],
       [
         3,
-        'Aku akan menyusul Panembahan dan ketiga putranya ke Plered. Tolong jaga anakku, Raka, selama aku pergi.',
+        'Ki Wira, aku harus pergi ke Plered sekarang. Tolong jaga anakku, Raka, selama aku pergi.',
       ],
     ],
   },
@@ -179,7 +179,7 @@ export const story: Scene[] = [
     lines: [
       [
         7,
-        'Tanpa para pangeran, siapa yang bisa menyatukan para kepala kampung? Mataram meminta upeti, Banten menawarkan bantuan. Orang-orang mulai berpihak.',
+        'Tanpa para pangeran, siapa yang bisa menyatukan para kepala kampung? Mataram menagih pajak, Banten menawarkan bantuan. Orang-orang mulai berpihak.',
       ],
       [
         6,
@@ -191,14 +191,14 @@ export const story: Scene[] = [
       ],
       [
         7,
-        'Temui Nyi Laras, tabib dari Banten, di ujung timur dermaga. Dia membawa jalan keluar.',
+        'Temui Nyi Laras, tabib dari Banten, di pasar selatan. Dia tahu cara membebaskan para pangeran.',
       ],
     ],
   },
   {
     act: 1,
     zone: 1,
-    goal: 'Temui Nyi Laras di timur',
+    goal: 'Temui Nyi Laras di pasar selatan',
     cast: [0, 1, 7],
     target: [4, 1],
   },
@@ -210,7 +210,7 @@ export const story: Scene[] = [
     lines: [
       [
         1,
-        'Sultan Ageng Tirtayasa mengutusku diam-diam. Banten ingin Cirebon lepas dari cengkeraman Mataram. Kapal kami akan menunggu saat para pangeran bebas.',
+        'Sultan Banten mengirimku untuk membantu kalian. Kapal kami akan menunggu saat para pangeran bebas.',
       ],
       [
         0,
@@ -242,7 +242,7 @@ export const story: Scene[] = [
     lines: [
       [
         2,
-        'Tahan! Aku Jaka Sura, pengintai laskar Trunojoyo. Kami melawan Amangkurat I, raja Mataram yang menekan daerah-daerah bawahannya.',
+        'Tunggu! Aku Jaka Sura. Aku mengawasi jalan ini untuk Trunojoyo. Kami melawan raja Mataram karena rakyat dipaksa membayar pajak terlalu tinggi.',
       ],
       [
         1,
@@ -250,14 +250,14 @@ export const story: Scene[] = [
       ],
       [
         2,
-        'Kalau begitu, bantu aku menghadang pengawal perbekalan. Tanpa bekal, garnisun di jalan selatan akan mundur.',
+        'Bantu aku menghentikan pengintai Mataram itu. Kalau dia sampai ke benteng, penjaga akan tahu kalian datang.',
       ],
     ],
   },
   {
     act: 2,
     zone: 2,
-    goal: 'Sergap iring-iringan Mataram',
+    goal: 'Hentikan pengintai Mataram',
     cast: [],
     battle: 3,
   },
@@ -276,7 +276,7 @@ export const story: Scene[] = [
     lines: [
       [
         4,
-        'Gerbang tertutup! Di luar sana laskar Trunojoyo sudah mendobrak benteng. Apa urusan kalian?',
+        'Gerbang tertutup! Di luar sana banyak orang sudah menyerang benteng. Apa urusan kalian?',
       ],
       [
         1,
