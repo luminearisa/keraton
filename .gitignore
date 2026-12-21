@@ -1,5 +1,4 @@
 node_modules/
 dist/
-godot/.godot/
 .DS_Store
 *.log

@@ -1,893 +1,506 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
-  Swords,
-  ScrollText,
-  Settings,
+  Map as MapIcon,
+  Backpack,
+  Menu,
+  X,
   BookOpen,
   Volume2,
   VolumeX,
   Maximize,
-  Minimize,
-  ChevronRight,
-  X,
-  Menu,
-  Diamond,
-  Shield,
-  Flame,
-  MapPin,
   ChevronDown,
-  Pause,
-  Play,
-  SkipForward,
   Coins,
-  Compass,
-  PackageOpen,
-  BookMarked,
-  Save,
-  ArrowLeft,
+  ScrollText,
+  Navigation,
+  Swords,
+  LocateFixed,
+  Footprints,
   Hand,
-  TriangleAlert,
-} from 'lucide-react'
-import { g, init, full } from './game'
-import { acts, story, codex, names } from './story'
-import { stats, loot } from './battle'
-const options = ['Mulai Petualangan', 'Lanjutkan', 'Pengaturan', 'Kredit']
-const icons = [Swords, ScrollText, Settings, BookOpen]
-const tabs = ['Kelompok', 'Pusaka', 'Misi', 'Catatan', 'Pengaturan']
-function Crest() {
+  RotateCcw,
+} from "lucide-react";
+import { World, tiles, terrain, labels, clamp } from "./world";
+import { paint } from "./render";
+import { acts, codex } from "./story";
+import { loot } from "./battle";
+
+function Emblem() {
   return (
     <svg
-      className="crest"
-      viewBox="0 0 400 70"
+      viewBox="0 0 80 86"
+      className="emblem"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.45"
+      strokeWidth="1.5"
     >
-      <defs>
-        <g id="side">
-          <path d="M200 2Q197 13 180 30Q161 51 200 63L200 3M197 14Q190 26 183 33Q172 46 197 55Z M200 66Q181 60 170 43Q161 30 148 36Q142 42 151 43Q158 42 153 39M182 56Q165 56 156 48Q145 40 134 44Q126 49 136 51Q142 51 141 48M165 51Q150 54 145 50M124 46H38M118 43H68" />
-          <path
-            fill="currentColor"
-            stroke="none"
-            d="M198 57Q175 46 187 34L195 24Q187 40 196 35Q193 38 191 41Q186 47 195 48L192 44L198 40ZM173 53Q165 52 158 42Q174 46 173 53M178 58Q163 63 154 55L166 57ZM144 40Q137 34 120 38Q136 39 139 43ZM130 46L119 49L96 46L119 44ZM36 43l5 3-5 3-7-3Z"
-          />
-        </g>
-      </defs>
-      <use href="#side" />
-      <use href="#side" transform="translate(400) scale(-1 1)" />
-      <path d="M200 23l4 7-4 8-4-8Z" fill="#ffd983" />
+      <path
+        d="M40 1 77 43 40 85 3 43Z M40 8 71 43 40 78 9 43Z"
+        fill="#211810b0"
+      />
+      <path d="M40 13v9m-5-3h10M21 53h38M18 57h44M30 51V39m20 12V39M37 51V39m6 12V39M35 63h10l-5 6z" />
+      <path
+        fill="currentColor"
+        d="M20 39q14-4 17-13h6q3 9 17 13zm11-12 9-7 9 7zm-8 24 4-10 1 10zm34 0-4-10-1 10z"
+      />
+      <path d="M8 34 1 43l7 9m64-18 7 9-7 9" />
     </svg>
-  )
+  );
 }
-function Motif() {
-  return (
-    <svg
-      className="motif"
-      viewBox="0 0 280 22"
-      stroke="currentColor"
-      fill="none"
-    >
-      <path d="M0 11H103L111 7L121 11L111 15L103 11M280 11H177L169 7L159 11L169 15L177 11M118 11H162M129 11L140 2L151 11L140 20Z" />
-      <path d="M135 11l5-5 5 5-5 5Z" fill="currentColor" />
-    </svg>
-  )
-}
-function pick(i: number) {
-  if (!i) {
-    if (g.saved) g.open('Petualangan Baru')
-    else g.start()
-  } else if (i === 1) {
-    if (g.saved) g.start(true)
-    else g.open('Lanjutkan')
-  } else g.open(options[i])
-}
-function Sound() {
-  return (
-    <button
-      className="round"
-      title={g.muted ? 'Aktifkan suara' : 'Bisukan suara'}
-      onClick={() => {
-        g.muted = !g.muted
-        g.sound()
-      }}
-    >
-      {g.muted ? <VolumeX /> : <Volume2 />}
-    </button>
-  )
-}
-function Expand() {
-  return (
-    <button className="round" title="Layar penuh" onClick={full}>
-      {document.fullscreenElement ? <Minimize /> : <Maximize />}
-    </button>
-  )
-}
-function Title() {
-  const active = Math.max(0, g.selection)
-  return (
-    <main className="titleScene">
-      <div className="sky" />
-      <div className="ripple" />
-      <Motes />
-      <section className="front">
-        <Crest />
-        <h1>
-          <span>Jejak Sang</span>
-          <strong>Pengawal</strong>
-        </h1>
-        <div className="sub">
-          <i />
-          Cirebon – Mataram <b>◆</b> 1677
-          <i />
-        </div>
-        <nav onMouseLeave={() => (g.selection = -1)}>
-          {options.map((o, i) => {
-            let Icon = icons[i]
-            return (
-              <button
-                key={o}
-                className={
-                  (i === active ? 'chosen ' : '') +
-                  (i === 1 && !g.saved ? 'dim' : '')
-                }
-                onMouseEnter={() => (g.selection = i)}
-                onClick={() => pick(i)}
-              >
-                <Icon />
-                <span>{o}</span>
-                {i === active && (
-                  <>
-                    <em />
-                    <em />
-                  </>
-                )}
-              </button>
-            )
-          })}
-        </nav>
-        <Motif />
-      </section>
-      <footer>
-        <div className="keys">
-          <kbd>↑</kbd>
-          <kbd>↓</kbd> Pilih <kbd>Enter</kbd> Konfirmasi
-        </div>
-        <div>
-          <Sound />
-          <Expand />
-        </div>
-      </footer>
-    </main>
-  )
-}
-function Motes() {
-  return (
-    <div className="motes" aria-hidden>
-      {Array.from({ length: 57 }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            left: ((i * 173) % 100) + '%',
-            top: ((i * 47) % 100) + '%',
-            animationDelay: -i * 0.91 + 's',
-            animationDuration: 6 + (i % 8) + 's',
-          }}
-        />
-      ))}
-    </div>
-  )
-}
-function Face({ id }: { id: number }) {
-  return (
-    <i
-      className="face"
-      style={{ backgroundPosition: `0 ${((id * 3) / 35) * 100}%` }}
-    />
-  )
-}
-function SettingsPanel() {
-  return (
-    <>
-      <div className="row">
-        <label>Volume</label>
-        <Sound />
-        <input
-          aria-label="Volume"
-          type="range"
-          value={g.volume}
-          onChange={(e) => {
-            g.muted = false
-            g.volume = +e.target.value
-            localStorage.volume1677 = g.volume
-          }}
-        />
-        {g.volume}%
-      </div>
-      <div className="row">
-        Kesulitan{' '}
-        <button
-          className={g.easy ? 'on' : ''}
-          onClick={() => {
-            g.easy = true
-            localStorage.easy1677 = 1
-          }}
-        >
-          Cerita
-        </button>
-        <button
-          className={!g.easy ? 'on' : ''}
-          onClick={() => {
-            g.easy = false
-            localStorage.easy1677 = 0
-          }}
-        >
-          Normal
-        </button>
-      </div>
-      <p>
-        {g.easy
-          ? 'Serangan lawan lebih ringan, serangan kelompok lebih kuat.'
-          : 'Tantangan seimbang. Perhatikan kelemahan dan perisai lawan.'}{' '}
-        Berlaku mulai pertempuran berikutnya.
-      </p>
-      <div className="row">
-        Layar penuh <Expand />
-      </div>
-      <div className="row">
-        Kecepatan permainan{' '}
-        {[1, 1.5, 2].map((i) => (
-          <button
-            key={i}
-            className={g.rate === i ? 'on' : ''}
-            onClick={() => (g.rate = i)}
-          >
-            {i}×
-          </button>
-        ))}
-      </div>
-    </>
-  )
-}
-function Overlay() {
-  let m = g.menu,
-    save = g.saved ? JSON.parse(g.saved) : null
-  let page = tabs.includes(m) && !g.title
-  let members =
-    g.index < 5 ? [3] : g.index < 10 ? [0] : g.index < 13 ? [0, 1] : [0, 1, 2]
-  return (
-    <div className="curtain" onClick={() => g.open('')}>
-      <section
-        className={'panel box ' + (page ? 'journal' : '')}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button aria-label="Tutup" className="close" onClick={() => g.open('')}>
-          <X />
-        </button>
-        <h2>{page ? 'Jurnal Pengawal' : m}</h2>
-        <Motif />
-        {page && (
-          <div className="tabs">
-            {tabs.map((v) => (
-              <button
-                key={v}
-                className={m === v ? 'on' : ''}
-                onClick={() => g.open(v)}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="body" key={m}>
-          {m === 'Pengaturan' && <SettingsPanel />}
-          {m === 'Kredit' && (
-            <div className="center">
-              <h3>Jejak Sang Pengawal</h3>
-              <p>
-                Petualangan fiksi sejarah yang terinspirasi kisah Cirebon pada
-                abad ke-17. Tokoh pengawal, dialog, dan sejumlah peristiwa
-                direka untuk permainan ini.
-              </p>
-              <p>
-                Diorama · Godot 4.4
-                <br />
-                Ilustrasi · Seni digital generatif
-                <br />
-                Karakter & tata suara · Animasi dan sintesis prosedural
-                <br />
-                Huruf · Cinzel & Lora &nbsp; / &nbsp; Ikon · Lucide
-              </p>
-            </div>
-          )}
-          {m === 'Lanjutkan' && (
-            <div className="center">
-              <p>Belum ada perjalanan tersimpan.</p>
-              <Action label="Mulai Petualangan" fn={() => g.start()} />
-            </div>
-          )}
-          {m === 'Petualangan Baru' && (
-            <div className="center">
-              <p>
-                Ulangi dari prolog? Simpanan di {save?.place} akan diganti saat
-                mencapai titik simpan berikutnya.
-              </p>
-              <Action label="Mulai dari Prolog" fn={() => g.start()} />
-              <button onClick={() => g.open('')}>Batal</button>
-            </div>
-          )}
-          {m === 'Kelompok' && (
-            <h3>
-              Level {g.lv} · {g.xp} EXP
-            </h3>
-          )}
-          {m === 'Kelompok' &&
-            members.map((i) => {
-              let u = stats(i, g.lv)
-              return (
-                <div className="row" key={i}>
-                  <Face id={i} />
-                  <div>
-                    <h3>
-                      {names[i]} · Lv. {g.lv}
-                    </h3>
-                    <p>
-                      {
-                        [
-                          'Pengawal Cirebon · Keris Pamor',
-                          'Tabib Banten · Busur',
-                          'Laskar Trunojoyo · Tombak',
-                          'Pengawal senior · Keris',
-                        ][i]
-                      }
-                    </p>
-                    HP {u.max} · SP {u.sp} · Serang {u.atk} · Tahan {u.def} ·
-                    Cepat {u.speed}
-                  </div>
-                </div>
-              )
-            })}
-          {m === 'Pusaka' && (
-            <>
-              <h3>
-                <Coins /> {g.coins} Koin Kepeng
-              </h3>
-              <p>
-                {g.index >= 8
-                  ? 'Keris Pamor (terpasang) · Surat Wasiat Ki Santang'
-                  : 'Pusaka keluarga masih menanti pewarisnya.'}
-              </p>
-              {loot.map((v, i) => (
-                <div className="row" key={v}>
-                  {v} ×{g.bag[i]}
-                  <span>
-                    {
-                      [
-                        'Pulihkan 60 HP',
-                        'Pulihkan 10 SP',
-                        'Serang semua lawan dengan api',
-                      ][i]
-                    }
-                  </span>
-                </div>
-              ))}
-            </>
-          )}
-          {m === 'Misi' && (
-            <>
-              <h3>
-                {acts[g.scene.act]} · {g.chapter}
-              </h3>
-              <p>{g.scene.goal}</p>
-              <p>
-                WASD / panah untuk berjalan · Shift untuk berlari · Enter untuk
-                mendekat, berbicara, atau berinteraksi. Di dekat lentera atau
-                api unggun, beristirahat untuk menyimpan. Ambil persediaan
-                bertanda peti untuk menambah bekal. Klik tujuan untuk berjalan
-                otomatis.
-              </p>
-              {story
-                .slice(0, g.index)
-                .reverse()
-                .map((s, i) => (
-                  <div key={i}>✓ {s.goal}</div>
-                ))}
-            </>
-          )}
-          {m === 'Catatan' &&
-            codex.map(
-              ([i, name, note]) =>
-                i <= g.index && (
-                  <article key={i}>
-                    <h3>{name}</h3>
-                    <p>{note}</p>
-                  </article>
-                ),
-            )}
-        </div>
-        {page && (
-          <div className="tabs bottom">
-            {!g.battle && (
-              <button
-                onClick={() => {
-                  g.open('')
-                  g.save()
-                }}
-              >
-                <Save /> Simpan
-              </button>
-            )}
-            {save && (
-              <button onClick={() => g.start(true)}>Muat · {save.place}</button>
-            )}
-            <button onClick={() => g.home()}>Menu Utama</button>
-          </div>
-        )}
-      </section>
-    </div>
-  )
-}
-function Action({ label, fn }: { label: string; fn: () => void }) {
-  return (
-    <button className="action" onClick={fn}>
-      {label} <ChevronRight />
-    </button>
-  )
-}
-function Dialogue() {
-  let s = g.scene,
-    id = s.lines![g.line][0],
-    choices = g.choices && g.letters >= g.text.length
-  return (
-    <>
-      <div
-        className="dialog box"
-        onClick={() => {
-          if (!choices) g.next()
-        }}
-      >
-        {id !== -1 && <Face id={id} />}
-        <div>
-          <h3>{id === -1 ? g.chapter : names[id]}</h3>
-          {g.text.slice(0, g.letters)}
-          {!choices && <ChevronDown className="next" />}
-        </div>
-      </div>
-      {choices && (
-        <div className="choices">
-          {s.choices!.map((o, i) => (
-            <Action key={o} label={o} fn={() => g.next(i)} />
-          ))}
-        </div>
-      )}
-      <div className="auto">
-        <button onClick={() => (g.auto = !g.auto)}>
-          {g.auto ? <Pause /> : <Play />} Otomatis
-        </button>
-        {s.lines!.length > 1 && (
-          <button
-            onClick={() => {
-              g.line = s.lines!.length - 1
-              g.letters = 999
-            }}
-          >
-            <SkipForward /> Lewati
-          </button>
-        )}
-      </div>
-    </>
-  )
-}
-function Combat() {
-  let b = g.battle!,
-    a = b.actor
-  let won = b.status === 'won'
-  if (b.status)
+function Dialogue({ w }: { w: World }) {
+  const ref = useRef<HTMLDivElement>(null),
+    p = w.screen(w.anchor),
+    text =
+      w.dialogue?.[1] ||
+      (w.peace
+        ? "Dua takhta memberi mereka ruang untuk berdamai. Aku akan menjaga keseimbangan itu, seperti Ayah menjaga gerbang."
+        : "Aku mengharapkan satu takhta. Namun, yang harus kujaga adalah rakyat, bukan takhta."),
+    width = Math.min(w.width - 28, 480),
+    x = clamp(p.x, width / 2 + 14, w.width - width / 2 - 14),
+    y = Math.max(
+      (ref.current?.offsetHeight || 150) + 40,
+      p.y - 154 * w.scale - 28,
+    );
+  if (w.choices)
     return (
-      <div className="result box center">
-        <h2>{won ? 'Kemenangan' : 'Kelompok tumbang'}</h2>
-        <Motif />
-        <p>{won ? g.reward() : 'Pulihkan kekuatan dan atur ulang siasatmu.'}</p>
-        {won && (
-          <p>
-            Level {g.lv + 1} · Semua atribut meningkat
-            {g.lv === 1 ? ' · Jurus baru: Bayang Pamor' : ''}
-          </p>
-        )}
-        <Action label={won ? 'Lanjutkan' : 'Coba Lagi'} fn={() => g.next()} />
-      </div>
-    )
-  return (
-    <>
-      {!!b.boost && (
-        <div
-          className="aura"
-          style={{ left: 50 + a.x * 5.7 + '%', top: 53 + a.z * 5 + '%' }}
-        />
-      )}
-      <div className="timeline">
-        {b.order.map((u, i) => (
-          <div key={i} className={u.enemy ? 'foe' : ''}>
-            <Face id={u.id} />
-          </div>
-        ))}
-      </div>
-      <div className="targets">
-        {b.foes.map(
-          (u, i) =>
-            !!u.hp && (
-              <button
-                key={i}
-                className={i === b.target ? 'on' : ''}
-                onClick={() => (b.target = i)}
-              >
-                <b>
-                  {u.name} {i + 1} · {u.hp} HP
-                </b>
-                <span>
-                  <Shield />
-                  {u.stun ? 'PECAH' : u.shield} · {u.weak.join(' / ')}
-                </span>
-                {u.heavy && (
-                  <strong>
-                    <TriangleAlert /> Serangan berat!
-                  </strong>
-                )}
-              </button>
-            ),
-        )}
-      </div>
-      {b.hit.map((u, i) => (
-        <div
-          key={i}
-          className="damage"
-          style={{ left: 50 + u.x * 5.7 + '%', top: 37 + u.z * 6 + '%' }}
-        >
-          {b.floats[i]}
-          {Array.from({ length: 13 }, (_, j) => (
-            <i
-              key={j}
-              style={{
-                transform: `rotate(${j * 28}deg) translateX(${j % 2 ? 5 : 3}rem)`,
-              }}
-            />
+      <div className="overlay">
+        <section>
+          <h2>Pilih jawaban</h2>
+          {w.choices.map((a, i) => (
+            <button
+              key={i}
+              disabled={w.stage === 15 && !i && w.coins < 20}
+              onClick={() => w.advance(i)}
+            >
+              {a}
+            </button>
           ))}
+        </section>
+      </div>
+    );
+  return (
+    <div className="conversation" onClick={() => w.advance()}>
+      <div className="bubble" ref={ref} style={{ left: x, top: y, width }}>
+        <div className="paper">
+          {text}
+          <ChevronDown size={21} />
         </div>
-      ))}
-      <div className="deck">
-        <div className="team box">
-          {b.team.map((u) => (
-            <div key={u.id} className={a === u ? 'active' : ''}>
-              <Face id={u.id} />
-              <div>
-                <b>{u.name}</b> {u.guard ? '🛡' : u.poison ? 'Racun' : ''} ·{' '}
-                {u.bp} BP
-                <br /> HP {u.hp}/{u.max} · SP {u.sp}
-              </div>
+        <b>{w.speaker}</b>
+        <i style={{ left: clamp(p.x - x + width / 2, 42, width - 42) }} />
+      </div>
+      <small>Klik atau tekan Enter untuk lanjut</small>
+    </div>
+  );
+}
+function Fight({ w }: { w: World }) {
+  const b = w.battle!;
+  return (
+    <div className="overlay combat">
+      <section>
+        <h2>
+          <Swords /> {w.scene.goal}
+        </h2>
+        <div className="formation">
+          {[b.team, b.foes].map((side, i) => (
+            <div key={i}>
+              {side.map((v, j) => (
+                <button
+                  key={j}
+                  disabled={!v.hp}
+                  onClick={() => {
+                    if (i && v.hp && b.waiting) b.target = j;
+                  }}
+                  className={
+                    i && b.target === j
+                      ? "selected"
+                      : v === b.actor
+                        ? "turn"
+                        : ""
+                  }
+                >
+                  <span style={{ backgroundPosition: `0 -${v.id * 168}px` }} />
+                  <div>
+                    {v.name} · {v.hp} HP
+                    <meter value={v.hp} max={v.max} />
+                    <small>
+                      {i
+                        ? `Perisai ${v.shield} · ${v.weak.join(" / ")}`
+                        : `${v.sp} SP · ${v.bp} BP`}
+                    </small>
+                  </div>
+                </button>
+              ))}
             </div>
           ))}
         </div>
-        <div className="commands box">
-          <div>{b.note}</div>
-          {b.waiting ? (
-            <div className="moves">
+        <p>{b.note}</p>
+        {b.status ? (
+          <button onClick={() => w.finishBattle()}>
+            {b.status === "won"
+              ? "Menang! +25 kepeng · Lanjut"
+              : "Kalah · Coba lagi"}
+          </button>
+        ) : b.waiting ? (
+          <>
+            <strong>Giliran {b.actor.name}</strong>
+            <div className="commands">
               {b.page ? (
                 <>
-                  <button onClick={() => (b.page = '')}>
-                    <ArrowLeft /> Kembali
-                  </button>
-                  {b.moves.map((m) => (
+                  {b.moves.map((m, i) => (
                     <button
-                      key={m.label}
                       disabled={
-                        !!(m.cost && m.cost > a.sp) ||
-                        (m.item !== undefined && !g.bag[m.item])
+                        (m.cost || 0) > b.actor.sp ||
+                        (m.item !== undefined && !b.bag[m.item])
                       }
+                      key={i}
                       onClick={() => b.use(m)}
                     >
-                      {m.label}
-                      <small>
-                        {m.kind}{' '}
-                        {m.cost
-                          ? `· ${m.cost} SP`
-                          : m.item !== undefined
-                            ? ` ×${g.bag[m.item]}`
-                            : ''}
-                      </small>
+                      {m.label} · {m.kind}{" "}
+                      {m.cost
+                        ? `(${m.cost} SP)`
+                        : m.item !== undefined
+                          ? `×${b.bag[m.item]}`
+                          : ""}
                     </button>
                   ))}
+                  <button onClick={() => (b.page = "")}>Kembali</button>
                 </>
               ) : (
                 <>
                   <button onClick={() => b.use(b.basic)}>
-                    <Swords /> Serang <small>{b.basic.kind}</small>
-                  </button>
-                  <button onClick={() => (b.page = 'Jurus')}>
-                    <Flame /> Jurus
+                    Serang · {b.basic.kind}
                   </button>
                   <button
-                    className={b.boost ? 'on' : ''}
-                    disabled={!a.bp}
-                    onClick={() => {
-                      g.sound()
-                      b.boost = (b.boost + 1) % (a.bp + 1)
-                    }}
+                    disabled={!b.actor.bp}
+                    onClick={() => (b.boost = (b.boost + 1) % (b.actor.bp + 1))}
                   >
-                    <Diamond /> Fokus +{b.boost}
+                    Fokus ×{b.boost}
                   </button>
-                  <button
-                    onClick={() =>
-                      b.use({
-                        label: 'Bertahan',
-                        guard: true,
-                        power: 0,
-                        kind: '',
-                      })
-                    }
-                  >
-                    <Shield /> Bertahan
-                  </button>
-                  <button onClick={() => (b.page = 'Pusaka')}>
-                    <Hand /> Pusaka
-                  </button>
-                  <button
-                    disabled={[1, 5].includes(b.type)}
-                    onClick={() => g.flee()}
-                  >
-                    Kabur
-                  </button>
+                  {["Jurus", "Pusaka"].map((a) => (
+                    <button key={a} onClick={() => (b.page = a)}>
+                      {a}
+                    </button>
+                  ))}
                 </>
               )}
             </div>
-          ) : (
-            <h3>Giliran {a.name}…</h3>
-          )}
-        </div>
-      </div>
-    </>
-  )
+          </>
+        ) : (
+          <p>Menunggu giliran…</p>
+        )}
+      </section>
+    </div>
+  );
 }
-function Explore() {
-  let p = g.scene.target!
+function Panel({ w }: { w: World }) {
+  const p = w.panel,
+    t = w.target;
   return (
-    <>
-      {!g.found && (
-        <button
-          className="supply"
-          title="Ambil persediaan"
-          style={{
-            left: 50 + (g.supply[0] - g.cx) * 7 + '%',
-            top: 55 + (g.supply[1] - g.cz) * 6 + '%',
-          }}
-          onClick={() => (g.dest = g.supply)}
-        >
-          <PackageOpen />
-        </button>
-      )}
-      <button
-        className="marker"
-        onClick={() => g.next()}
-        style={{
-          left: 50 + (p[0] - g.cx) * 6.4 + '%',
-          top: 34 + (p[1] - g.cz) * 6 + '%',
-        }}
+    <div className="overlay" onClick={() => w.menu("")}>
+      <section
+        className={p === "Peta" ? "mapPanel" : ""}
+        onClick={(e) => e.stopPropagation()}
       >
-        <Diamond />
-      </button>
-      <div className="prompt">
-        <Action
-          label={
-            g.near
-              ? g.index === 2
-                ? 'Hadang'
-                : 'Bicara'
-              : g.lamp
-                ? 'Istirahat & Simpan'
-                : 'Dekati ' + names[g.scene.cast[1]]
-          }
-          fn={() => g.next()}
-        />
-        <small>WASD / ↑ ↓ ← → · Shift untuk lari · Enter untuk aksi</small>
-      </div>
-      <div className="pad">
-        {['↑', '←', '↓', '→'].map((v, i) => {
-          let k = ['w', 'a', 's', 'd'][i]
-          return (
-            <button
-              key={k}
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId)
-                g.keys.add(k)
-              }}
-              onLostPointerCapture={() => g.keys.delete(k)}
-            >
-              {v}
+        <button className="close" aria-label="Tutup" onClick={() => w.menu("")}>
+          <X />
+        </button>
+        <h2>{p}</h2>
+        {p === "Peta" && (
+          <>
+            <div className="map">
+              {tiles.flat().map((a, i) => (
+                <button
+                  key={i}
+                  style={{ backgroundImage: `url(/${a}.jpg)` }}
+                  onClick={() =>
+                    w.walk({
+                      x: (i % 4) * 1600 + 800,
+                      y: Math.floor(i / 4) * 1000 + 500,
+                    })
+                  }
+                >
+                  {labels[a]}
+                </button>
+              ))}
+              <Navigation
+                fill="white"
+                style={{ left: w.x / 64 + "%", top: w.y / 30 + "%" }}
+              />
+              {t && (
+                <b
+                  onClick={() => w.walk(t, t)}
+                  style={{ left: t.x / 64 + "%", top: t.y / 30 + "%" }}
+                >
+                  !
+                </b>
+              )}
+            </div>
+            <p>Pilih wilayah untuk berjalan ke sana.</p>
+            {t && (
+              <button onClick={() => w.walk(t, t)}>
+                <LocateFixed /> {w.goal}
+              </button>
+            )}
+          </>
+        )}
+        {p === "Menu" && (
+          <>
+            <strong>Jejak Sang Pengawal</strong>
+            <p>
+              {acts[w.scene.act]} · Lv. {w.level}
+            </p>
+            <button onClick={() => w.menu("Jurnal")}>
+              <BookOpen /> Jurnal & Catatan
             </button>
-          )
-        })}
-      </div>
-    </>
-  )
-}
-function Hud() {
-  let s = g.scene
-  return (
-    <>
-      <div className="shade" />
-      <Motes />
-      <header>
-        <button className="goal box" onClick={() => g.open('Misi')}>
-          <Compass />
-          <span>
-            <small>{acts[s.act]}</small>
-            {s.goal}
-          </span>
-        </button>
-        <div>
-          <button
-            className="round"
-            title="Catatan sejarah"
-            onClick={() => g.open('Catatan')}
-          >
-            <BookMarked />
-          </button>
-          <button
-            className="round"
-            title="Menu (I)"
-            onClick={() => g.open('Kelompok')}
-          >
-            <Menu />
-          </button>
-        </div>
-      </header>
-      {g.ending ? (
-        <div className="result center box">
-          <Crest />
-          <h2>Tamat</h2>
-          <p>
-            {g.balance
-              ? 'Dua takhta, satu perdamaian'
-              : 'Satu rakyat, dua takhta'}
-          </p>
-          <Action label="Catatan Sejarah" fn={() => g.open('Catatan')} />
-          <button onClick={() => g.home()}>Menu Utama</button>
-        </div>
-      ) : g.battle ? (
-        <Combat />
-      ) : g.retreat ? (
-        <div className="prompt">
-          <Action label="Kembali ke pertempuran" fn={() => g.next()} />
-        </div>
-      ) : s.target ? (
-        <Explore />
-      ) : (
-        <Dialogue />
-      )}
-      {g.tip > 0 && !g.battle && (
-        <button
-          className="term"
-          onClick={() => {
-            g.tip = 0
-            g.open('Catatan')
-          }}
-        >
-          <BookOpen /> {g.term}
-        </button>
-      )}
-      {g.timer > 0 && (
-        <div className="toast">
-          <MapPin />
-          {g.message}
-        </div>
-      )}
-    </>
-  )
-}
-function keydown(e: KeyboardEvent) {
-  let k = e.key.toLowerCase()
-  if (e.target instanceof HTMLInputElement && k !== 'escape') return
-  if (
-    [
-      'arrowup',
-      'arrowdown',
-      'arrowleft',
-      'arrowright',
-      ' ',
-      'tab',
-      'enter',
-    ].includes(k)
-  )
-    e.preventDefault()
-  if (e.repeat) return
-  if (g.menu) {
-    if (['escape', 'tab', 'i'].includes(k)) g.open('')
-    return
-  }
-  if (g.title) {
-    if (k === 'arrowdown' || k === 'arrowup') {
-      g.selection = (Math.max(g.selection, 0) + (k === 'arrowup' ? 3 : 1)) % 4
-      g.sound()
-    }
-    if (k === 'enter' || k === ' ') pick(Math.max(0, g.selection))
-    return
-  }
-  if (['i', 'tab', 'escape'].includes(k)) {
-    if (g.battle?.page) g.battle.page = ''
-    else g.open('Kelompok')
-    return
-  }
-  if (g.ending) {
-    if (k === 'enter') g.home()
-    return
-  }
-  if (g.choices && ['1', '2'].includes(k)) {
-    g.next(+k - 1)
-    return
-  }
-  if (['enter', ' ', 'e'].includes(k)) {
-    if (g.battle?.waiting) g.battle.use(g.battle.basic)
-    else g.next()
-    return
-  }
-  g.keys.add(k)
+            <button
+              onClick={() => {
+                w.muted = !w.muted;
+                w.sound();
+                w.save();
+              }}
+            >
+              {w.muted ? <VolumeX /> : <Volume2 />} Suara:{" "}
+              {w.muted ? "Mati" : "Aktif"}
+            </button>
+            {document.fullscreenEnabled && (
+              <button
+                onClick={() =>
+                  document.fullscreenElement
+                    ? document.exitFullscreen()
+                    : document.documentElement.requestFullscreen()
+                }
+              >
+                <Maximize /> Layar penuh
+              </button>
+            )}
+            <button onClick={() => w.menu("Mulai ulang")}>
+              <RotateCcw /> Mulai ulang
+            </button>
+            <p>Progres tersimpan otomatis di perangkat ini.</p>
+          </>
+        )}
+        {p === "Tas" && (
+          <>
+            <strong>
+              <Coins size={18} /> {w.coins} kepeng · Level {w.level}
+            </strong>
+            {loot.map((s, i) => (
+              <p key={s}>
+                {s} × {w.bag[i]} —{" "}
+                {["Pulihkan 60 HP", "Pulihkan 10 SP", "Serang dengan api"][i]}
+              </p>
+            ))}
+            <small>Gunakan melalui Pusaka saat bertarung.</small>
+          </>
+        )}
+        {p === "Jurnal" && (
+          <>
+            <strong>{acts[w.scene.act]}</strong>
+            {t && (
+              <button onClick={() => w.walk(t, t)}>
+                <Navigation /> {w.goal}
+              </button>
+            )}
+            {codex
+              .filter((a) => a[0] <= w.stage)
+              .map((a) => (
+                <details key={a[1]}>
+                  <summary>{a[1]}</summary>
+                  <p>{a[2]}</p>
+                </details>
+              ))}
+            <p>Kisah penyelamatan dalam permainan ini adalah fiksi sejarah.</p>
+          </>
+        )}
+        {p === "Tamat" && (
+          <>
+            <p>
+              Perjalanan Raka telah berakhir. Kamu masih bisa menjelajahi dunia
+              dan mencari peti yang tersisa.
+            </p>
+            <button onClick={() => w.menu("")}>Lanjut menjelajah</button>
+          </>
+        )}
+        {p === "Mulai ulang" && (
+          <>
+            <p>Hapus progres dan mulai lagi dari Pakungwati?</p>
+            <button
+              onClick={() => {
+                localStorage.removeItem("keraton-open-v2");
+                location.reload();
+              }}
+            >
+              Ya, mulai ulang
+            </button>
+            <button onClick={() => w.menu("Menu")}>Batal</button>
+          </>
+        )}
+      </section>
+    </div>
+  );
 }
 export default function App() {
-  let canvas = useRef<HTMLCanvasElement>(null)
-  const [, render] = useState(0)
+  const [w] = useState(() => new World()),
+    [, refresh] = useState(0),
+    ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    let prev = performance.now(),
-      last = 0,
-      frame = 0
-    function loop(now: number) {
-      if (!g.title) init(canvas.current!)
-      g.tick(Math.min(0.07, (now - prev) / 1000))
-      prev = now
-      if (now - last > 30) {
-        render((n) => n + 1)
-        last = now
+    let frame = 0,
+      last = performance.now(),
+      ui = 0;
+    const loop = (now: number) => {
+      w.update(Math.min(0.05, (now - last) / 1000));
+      last = now;
+      paint(ref.current!, w);
+      if (now - ui > 32) {
+        refresh((v) => v + 1);
+        ui = now;
       }
-      frame = requestAnimationFrame(loop)
-    }
-    frame = requestAnimationFrame(loop)
-    let up = (e: KeyboardEvent) => g.keys.delete(e.key.toLowerCase()),
-      blur = () => g.keys.clear()
-    window.addEventListener('keydown', keydown, true)
-    window.addEventListener('keyup', up, true)
-    window.addEventListener('blur', blur)
+      frame = requestAnimationFrame(loop);
+    };
+    loop(last);
+    const key = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === "tab" || k === " " || k.startsWith("arrow")) e.preventDefault();
+      if (w.battle) return;
+      if (w.talk) {
+        if (!e.repeat && ["enter", "e", " "].includes(k)) w.advance();
+        return;
+      }
+      if (!e.repeat && ["escape", "m", "i", "tab", "j"].includes(k)) {
+        w.menu(
+          k === "escape"
+            ? w.panel
+              ? ""
+              : "Menu"
+            : k === "m"
+              ? "Peta"
+              : k === "i"
+                ? "Tas"
+                : "Jurnal",
+        );
+        return;
+      }
+      if (w.panel) return;
+      if (!e.repeat && ["e", "enter", " "].includes(k)) w.interact();
+      else w.keys.add(k);
+    };
+    const up = (e: KeyboardEvent) => w.keys.delete(e.key.toLowerCase()),
+      blur = () => w.stop();
+    window.addEventListener("keydown", key);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
     return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('keydown', keydown, true)
-      window.removeEventListener('keyup', up, true)
-      window.removeEventListener('blur', blur)
-    }
-  }, [])
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, [w]);
+  const click = (e: PointerEvent) => {
+    const p = {
+        x: (e.clientX - w.width / 2) / w.scale + w.cx,
+        y: (e.clientY - w.height / 2) / w.scale + w.cy,
+      },
+      npc = w.people.find(
+        (a) => Math.abs(a.x - p.x) < 55 && p.y < a.y + 25 && p.y > a.y - 205,
+      );
+    w.walk(npc || p, npc);
+  };
+  const stick = (e: PointerEvent) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const b = e.currentTarget.getBoundingClientRect(),
+      x = e.clientX - b.left - b.width / 2,
+      y = e.clientY - b.top - b.height / 2;
+    w.stick = { x: x / 50, y: y / 50 };
+  };
+  const t = w.target,
+    loc = terrain(w.x, w.y),
+    near = w.nearby;
   return (
-    <>
-      <div className="viewport">
-        <canvas
-          id="canvas"
-          ref={canvas}
-          width="1280"
-          height="720"
-          tabIndex={-1}
-          style={{ transform: `translateX(${g.shake}px)` }}
-        />
-        {!g.title && g.ready && <Hud />}
-      </div>
-      {(g.title || !g.ready) && <Title />}
-      {!g.title && !g.ready && (
-        <div className="curtain">
-          <div className="panel box center">
-            <Crest />
-            <h2>{g.error ? 'WebGL 2 tidak tersedia' : 'Menyiapkan dunia…'}</h2>
-            {g.error ? (
-              <Action label="Coba Lagi" fn={() => location.reload()} />
-            ) : (
-              <Motif />
-            )}
+    <main>
+      <canvas ref={ref} onPointerDown={click} />
+      <div className="shade" />
+      {!w.talk && !w.battle && !w.panel && (
+        <>
+          <header>
+            <Emblem />
+            <div>
+              <h1>{labels[loc]}</h1>
+              <div className="line" />
+              <span>{w.scene.act ? "Cirebon · 1677" : "Prolog · 1662"}</span>
+            </div>
+          </header>
+          <nav>
+            {[MapIcon, Backpack, Menu].map((Icon, i) => {
+              const name = ["Peta", "Tas", "Menu"][i];
+              return (
+                <button
+                  key={name}
+                  title={name}
+                  aria-label={name}
+                  onClick={() => w.menu(name)}
+                >
+                  <Icon strokeWidth={1.7} />
+                </button>
+              );
+            })}
+          </nav>
+          <button className="mission" onClick={() => w.menu("Jurnal")}>
+            <span className="diamond">
+              <ScrollText />
+            </span>
+            <div>
+              <strong>{t ? "Misi Utama" : "Epilog"}</strong>
+              <div>{t ? w.goal : "Jelajahi Cirebon"}</div>
+            </div>
+          </button>
+          <footer>
+            <span>
+              <kbd>W</kbd>
+              <kbd>A</kbd>
+              <kbd>S</kbd>
+              <kbd>D</kbd> Bergerak
+            </span>
+            <span>
+              <kbd>Shift</kbd> Lari
+            </span>
+            <button onClick={() => w.interact()}>
+              <kbd>E</kbd>{" "}
+              {near?.chest !== undefined
+                ? "Buka peti"
+                : near
+                  ? "Bicara"
+                  : "Interaksi"}
+            </button>
+          </footer>
+          <div className="touch">
+            <div
+              className="stick"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                stick(e);
+              }}
+              onPointerMove={stick}
+              onLostPointerCapture={() => (w.stick = { x: 0, y: 0 })}
+            >
+              <i
+                style={{
+                  transform: `translate(${clamp(w.stick.x * 31, -32, 32)}px,${clamp(w.stick.y * 31, -32, 32)}px)`,
+                }}
+              />
+            </div>
+            <button onClick={() => w.interact()}>
+              {near ? <Hand /> : <Footprints />}
+            </button>
           </div>
-        </div>
+          {w.until > w.time && <aside>{w.message}</aside>}
+        </>
       )}
-      {g.menu && <Overlay />}
-    </>
-  )
+      {w.panel ? (
+        <Panel w={w} />
+      ) : w.battle ? (
+        <Fight w={w} />
+      ) : w.talk ? (
+        <Dialogue w={w} />
+      ) : null}
+    </main>
+  );
 }
